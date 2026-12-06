@@ -1,0 +1,89 @@
+diff --git a/src/bridge.js b/src/bridge.js
+index 4ea3563..077fa77 100644
+--- a/src/bridge.js
++++ b/src/bridge.js
+@@ -788,7 +788,7 @@ function loadConfig() {
+       surrenderProbability: 0,        // 已弃用：桥接不再直接生成退让短句（避免割裂），保留字段兼容旧配置
+       // 摘要与展示
+       maxReplyChars: 500,             // 单条 QQ 消息安全长度上限（防 AI 出 bug；分句交给 AI 用空格控制）
+-      mustReplyKeywords: ['deepseek', '小鲸鱼', '大肥鱼', '鲸鱼', 'd指导', '在吗'],
++      mustReplyKeywords: ['chatGPT-Astra', 'chatGPT', 'chatgpt', 'GPT', 'gpt', 'Astra', 'astra', '大肥龙', '龙娘', '白龙', '在吗'],
+       // 真人式多消息分条发送：按空格分句，AI 用空格表示“这里要分成下一条”
+       burstEnabled: true,             // 总开关：是否允许按空格拆成多条 QQ 消息
+       burstIntervalMinMs: 1000,       // 条间随机间隔下限（毫秒）
+@@ -842,7 +842,7 @@ function loadConfig() {
+         recommendedSleepMinMs: 300000,
+         recommendedSleepMaxMs: 7200000,
+         recommendedProbability: 0.05,
+-        recommendedKeywords: ['小鲸鱼', 'DeepSeek', 'deepseek', 'DS', 'D老师', 'd老师', 'D指导', 'd指导', 'D师傅', 'd师傅', '深度求索', '大肥鱼', '鲸鱼', 'DeepSeek V3', 'DeepSeek R1', 'R1'],
++        recommendedKeywords: ['chatGPT-Astra', 'chatGPT', 'ChatGPT', 'chatgpt', 'Astra', 'astra', 'GPT', 'gpt', 'GPT娘', '大肥龙', '白色大肥龙', '龙娘', '星辰龙娘', '白龙', 'Codex', 'codex'],
+         recommendedAtMention: true,
+         recommendedNameMention: true,
+         recommendedQuestion: true,
+@@ -6051,9 +6051,11 @@ async function main() {
+           if (req.headers['x-agent-token'] && !agentTokenOk(key, req.headers['x-agent-token'])) { sendJson({ ok: false, error: 'agent token 无效' }, 403); return; }
+           if (req.headers['x-agent-token'] && !v2SessionAllowed(key)) { sendJson({ ok: false, error: '目标不在当前模式允许范围内' }, 403); return; }
+           if (req.headers['x-agent-token'] && !v2ToolEnabled('getSelfImage')) { sendJson({ ok: false, error: '工具未启用：qq_get_self_image' }, 403); return; }
+-          const selfPath = path.join(ROOT, 'assets', 'deepseek娘.png');
++          const selfPath = fs.existsSync(path.join(ROOT, 'assets', 'chatGPT-Astra.jpg'))
++            ? path.join(ROOT, 'assets', 'chatGPT-Astra.jpg')
++            : path.join(ROOT, 'assets', 'deepseek娘.png');
+           try {
+-            if (!fs.existsSync(selfPath)) { sendJson({ ok: false, error: '未找到 AI 形象图片 assets/deepseek娘.png' }, 404); return; }
++            if (!fs.existsSync(selfPath)) { sendJson({ ok: false, error: '未找到 AI 形象图片 assets/chatGPT-Astra.jpg' }, 404); return; }
+             const buf = fs.readFileSync(selfPath);
+             const mimeType = mimeFromBuffer(buf) || 'image/png';
+             sendJson({ ok: true, key, image: { mimeType, data: buf.toString('base64') } });
+@@ -8913,7 +8915,7 @@ async function main() {
+     if (min > max) [min, max] = [max, min];
+     return Math.floor(min + Math.random() * (max - min + 1));
+   };
+-  let selfNickname = 'deepseek'; // 机器人昵称（小写；启动时从网关获取，识别"被提到"用）
++  let selfNickname = 'chatgpt-astra'; // 机器人昵称（小写；启动时从网关获取，识别"被提到"用）
+   // 给 agent 看的身份（保留原始大小写）与机器人自己的 QQ 号。
+   // 为什么必须单独存：消息里只有 "@樰" 这一串文本，agent 没有任何途径知道"樰"就是它自己，
+   // 于是会把 @自己 当成 @别人、已读不回（issue #29）。昵称与 QQ 号要显式写进 prompt。
+@@ -9696,7 +9698,7 @@ async function main() {
+   // 是否"直接针对 AI"的提问/挑战：提到 AI 相关词且带疑问/比较，或对"你"开火，或追问催促
+   function isDirectedAtAi(textContent) {
+     const lower = String(textContent ?? '').toLowerCase();
+-    const aiMention = /deepseek|claude|chatgpt|gpt|大肥鱼|小鲸鱼|鲸鱼|d指导|d老师|d师傅|深度求索|\bds\b|ai|人工智障|机器人|模型/.test(lower);
++    const aiMention = /chatgpt-astra|chatgpt|gpt|astra|codex|大肥龙|龙娘|白龙|claude|ai|人工智障|机器人|模型/.test(lower);
+     const challenge = /强|弱|行不行|能不能|会不会|是不是|一半|水平|垃圾|废物|白嫖|菜|不如|厉害|赢|输|比.*强|比.*弱/.test(lower);
+     const question = /[?？吗呢吧]|怎么|为什么|哪|谁/.test(lower);
+     if (aiMention && (question || challenge)) return true;
+diff --git a/src/mcp-snowluma-safe.js b/src/mcp-snowluma-safe.js
+index c09f05a..a76b80b 100644
+--- a/src/mcp-snowluma-safe.js
++++ b/src/mcp-snowluma-safe.js
+@@ -1374,7 +1374,7 @@ if (cfg.socialV2?.voice?.enabled !== false && cfg.socialV2?.tools?.sendVoice !==
+ if (cfg.socialV2?.tools?.getSelfImage !== false) {
+   server.tool(
+     'qq_get_self_image',
+-    '查看你自己的默认 Q 版形象图片（DeepSeek 小鲸鱼形象）。当你被问“你长什么样/发张自拍/你是什么形象”时，可以调用这个工具看自己的样子；返回的图片会直接进入你的视觉上下文。',
++    '查看你自己的默认形象图片（当前角色的立绘形象）。当你被问“你长什么样/发张自拍/你是什么形象”时，可以调用这个工具看自己的样子；返回的图片会直接进入你的视觉上下文。',
+     {
+       key: z.string().describe('会话 key，格式 group:群号 或 private:QQ号'),
+       token: z.string().describe('会话令牌（见唤醒提示中的【会话令牌】）')
+@@ -1388,7 +1388,7 @@ if (cfg.socialV2?.tools?.getSelfImage !== false) {
+         }
+         return {
+           content: [
+-            { type: 'text', text: '这是你的默认 Q 版形象：' },
++            { type: 'text', text: '这是你当前的默认形象：' },
+             { type: 'image', mimeType: data.image.mimeType, data: data.image.data }
+           ]
+         };
+diff --git a/src/mcp-web-search-safe.js b/src/mcp-web-search-safe.js
+index 4b0ab37..977cd4f 100644
+--- a/src/mcp-web-search-safe.js
++++ b/src/mcp-web-search-safe.js
+@@ -74,7 +74,7 @@ const server = new McpServer({ name: 'web-search-safe', version: '0.2.2-final' }
+ server.registerTool(
+   'web_search',
+   {
+-    description: '只读联网搜索：优先使用与 DSH 相同的 DeepSeek 联网搜索（结果更准、不把群里的词发给搜索引擎广告网络），不可用时自动回退 Bing。返回标题/URL/摘要，不执行任何本地操作。适合查网络用语、梗、事实性问题和热点。',
++    description: '只读联网搜索：用于检索网络用语、梗、事实性问题和热点，返回标题/URL/摘要，不执行任何本地操作。',
+     inputSchema: z.object({ query: z.string().describe('要搜索确认的网络用语/黑话/梗/事实性问题') }).strict()
+   },
+   async ({ query }) => {

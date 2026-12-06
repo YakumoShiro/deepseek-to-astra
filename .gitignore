@@ -1,0 +1,8 @@
+# Local secrets & runtime files (never publish)
+config.json
+*.bak
+*.log
+state/
+backups/
+.DS_Store
+Thumbs.db

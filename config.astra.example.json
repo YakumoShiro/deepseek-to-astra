@@ -1,0 +1,71 @@
+{
+  "dsh": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "max",
+    "authToken": "",
+    "authHeader": "authorization",
+    "authPrefix": "Bearer",
+    "allowRemote": false,
+    "autoDiscoverPort": true
+  },
+  "role": {
+    "maxInjectChars": 8000,
+    "injectEveryNWakes": 4,
+    "injectDedupeWindowMs": 8000
+  },
+  "snowluma": {
+    "wsUrl": "ws://127.0.0.1:3021",
+    "httpUrl": "http://127.0.0.1:3020",
+    "accessToken": "<YOUR_ONEBOT_ACCESS_TOKEN>",
+    "followDiscoveredEndpoint": false
+  },
+  "ownerQQ": 100000001,
+  "agentPreset": "qq-chat",
+  "allow": {
+    "private": [100000001],
+    "groups": []
+  },
+  "social": {
+    "enabled": true,
+    "maxReplyChars": 500,
+    "mustReplyKeywords": [
+      "chatGPT-Astra",
+      "chatGPT",
+      "chatgpt",
+      "GPT",
+      "gpt",
+      "Astra",
+      "astra",
+      "大肥龙",
+      "龙娘",
+      "白龙",
+      "在吗"
+    ]
+  },
+  "socialV2": {
+    "enabled": true,
+    "agentPreset": "qq-chat-v2",
+    "wake": {
+      "recommendedKeywords": [
+        "chatGPT-Astra",
+        "chatGPT",
+        "ChatGPT",
+        "chatgpt",
+        "Astra",
+        "astra",
+        "GPT",
+        "gpt",
+        "GPT娘",
+        "大肥龙",
+        "白色大肥龙",
+        "龙娘",
+        "星辰龙娘",
+        "白龙",
+        "Codex",
+        "codex"
+      ]
+    }
+  }
+}
