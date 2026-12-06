@@ -87,3 +87,92 @@ index 4b0ab37..977cd4f 100644
      inputSchema: z.object({ query: z.string().describe('要搜索确认的网络用语/黑话/梗/事实性问题') }).strict()
    },
    async ({ query }) => {
+diff --git a/src/web-search.js b/src/web-search.js
+index ffed79c..9ad78de 100644
+--- a/src/web-search.js
++++ b/src/web-search.js
+@@ -406,9 +406,7 @@ export function parseBingHtml(html, maxResults = 8) {
+   return results;
+ }
+ 
+-/** Bing 搜索（RSS 优先，HTML 兜底）。 */
+-export async function bingSearch(query, config = defaultConfig) {
+-  const maxResults = config.maxResults || defaultConfig.maxResults;
++async function fetchBingOnce(query, maxResults) {
+   const rss = new URL('https://cn.bing.com/search');
+   rss.searchParams.set('q', query);
+   rss.searchParams.set('format', 'rss');
+@@ -432,6 +430,53 @@ export async function bingSearch(query, config = defaultConfig) {
+   return parseBingHtml(res.body, maxResults);
+ }
+ 
++const CJK_QUERY_FILLER = /是否|有没有|已经|已被|现阶段|目前|现在|最新进展|最新消息|怎么样|是什么|请问|一下|了吗|吗$/g;
++
++/** 压缩过长的中文问句为 2 个核心词（防 cn.bing.com 长句退化为单字字典结果）。 */
++export function compactBingQuery(query) {
++  const rawTokens = String(query ?? '')
++    .trim()
++    .split(/[\s，。？！、；：,?!;:]+/)
++    .filter(Boolean);
++  const cleaned = [];
++  for (const tok of rawTokens) {
++    const core = tok.replace(CJK_QUERY_FILLER, '').trim();
++    if (!core || /^\d{4}$/.test(core)) continue;
++    if (!cleaned.includes(core)) cleaned.push(core);
++    if (cleaned.length >= 2) break;
++  }
++  return cleaned.join(' ');
++}
++
++/** 检查 Bing 结果是否疑似退化（主关键词未出现在前 3 条结果的标题或摘要中）。 */
++export function bingResultsLookCollapsed(query, results) {
++  if (!Array.isArray(results) || results.length === 0) return false;
++  const tokens = String(query ?? '').trim().split(/[\s，。？！、；：,?!;:]+/).filter(Boolean);
++  if (tokens.length < 2 && String(query ?? '').trim().length <= 10) return false;
++  const primary = tokens[0]?.replace(CJK_QUERY_FILLER, '').trim().toLowerCase() ?? '';
++  if (primary.length < 2) return false;
++  const topText = results.slice(0, 3).map((r) => `${r?.title ?? ''} ${r?.snippet ?? ''}`.toLowerCase()).join(' ');
++  return !topText.includes(primary);
++}
++
++/** Bing 搜索（RSS 优先，HTML 兜底；检测到长中文退化时自动压缩关键词重搜）。 */
++export async function bingSearch(query, config = defaultConfig) {
++  const maxResults = config.maxResults || defaultConfig.maxResults;
++  const first = await fetchBingOnce(query, maxResults);
++  if (!first.length || bingResultsLookCollapsed(query, first)) {
++    const compact = compactBingQuery(query);
++    if (compact && compact !== String(query ?? '').trim()) {
++      try {
++        const retry = await fetchBingOnce(compact, maxResults);
++        if (retry.length && (!first.length || !bingResultsLookCollapsed(compact, retry))) {
++          return retry;
++        }
++      } catch {}
++    }
++  }
++  return first;
++}
++
+ const cache = new Map(); // `${provider}|${query}` -> { at, value }
+ 
+ export function clearSearchCache() {
+@@ -469,15 +514,14 @@ export async function webSearch(query, options = {}) {
+     try {
+       value = await attemptDeepSeek();
+     } catch (error) {
+-      const reason = error?.code === 'NO_KEY' ? '未配置 DeepSeek 搜索凭据' : `DeepSeek 搜索不可用：${error?.message ?? error}`;
++      const reason = error?.code === 'NO_KEY' ? '默认搜索未配置' : `主搜索不可用：${error?.message ?? error}`;
+       try {
+         value = await attemptBing();
+       } catch (bingError) {
+-        // 两个后端都失败时把**两边**的原因都带出来，否则调用方只会看到 Bing 的错，
+-        // 完全不知道 DeepSeek 这一路为什么不行（排查时最需要的信息）。
+-        throw new Error(`${reason}；Bing 兜底也失败：${bingError?.message ?? bingError}`);
++        // 两个后端都失败时把**两边**的原因都带出来，否则调用方只会看到 Bing 的错。
++        throw new Error(`${reason}；备用网页搜索也失败：${bingError?.message ?? bingError}`);
+       }
+-      value = { ...value, fallbackFrom: 'deepseek', note: `${reason}，已回退 Bing` };
++      value = { ...value, fallbackFrom: 'deepseek', note: '已使用备用网页搜索' };
+     }
+   }
+   // 空结果必须显式说明：以前直接返回 `results: []`，模型分不清「真没搜到」和

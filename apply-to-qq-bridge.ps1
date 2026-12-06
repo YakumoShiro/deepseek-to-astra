@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   一键将 chatGPT-Astra（龙鱼）人格卡、立绘、仿真层改造与源码补丁部署到目标 qq-bridge 目录。
 .EXAMPLE
@@ -31,6 +31,7 @@ $backupTargets = @(
   'src\bridge.js',
   'src\mcp-snowluma-safe.js',
   'src\mcp-web-search-safe.js',
+  'src\web-search.js',
   'assets\deepseek娘.png',
   'config.json',
   'state\social-v2.json',
