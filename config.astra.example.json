@@ -12,7 +12,7 @@
   },
   "role": {
     "maxInjectChars": 8000,
-    "injectEveryNWakes": 4,
+    "injectEveryNWakes": 2,
     "injectDedupeWindowMs": 8000
   },
   "snowluma": {
