@@ -14,7 +14,7 @@ qq-dragon-astra/
 ├── apply-to-qq-bridge.ps1                           # Windows 一键备份并覆写到 qq-bridge 的部署脚本
 ├── config.astra.example.json                        # 脱敏配置模板（含 Astra / GPT / 大肥龙触发词）
 ├── overlay/
-│   ├── roles/chatGPT-Astra.md                       # 满配人格卡（5,194 字符，针对轻量底座优化）
+│   ├── roles/chatGPT-Astra.md                       # 反背诵自然版人格卡（七分真 GPT 语感 + 三分自然龙语，二创梗被动触发）
 │   ├── assets/chatGPT-Astra.jpg                     # chatGPT-Astra 立绘配置图
 │   └── dsh/agent-presets/
 │       ├── qq-chat/agent.cordis.yml                 # 一代仿真层（对外身份与风格服从人格卡）
